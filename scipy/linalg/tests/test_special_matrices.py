@@ -590,12 +590,19 @@ def test_invpascal():
 class TestDft:
     @pytest.mark.parametrize("scale, norm", [(None, "backward"), ("n", "forward"),
                                             ("sqrtn", "ortho")])
-    def test_basic(self, xp, scale, norm):
-        n = 8
+    @pytest.mark.parametrize("n", [1, 8, 127])
+    def test_basic(self, xp, scale, norm, n):
         dtype = xpx.default_dtype(xp, "complex floating")
         expected = xp.asarray(fft(eye(n), axis=0, norm=norm), dtype=dtype)
         m = dft(n, scale, xp=xp)
         xp_assert_close(m, expected, atol=1e-14)
+
+    def test_repeated_roots(self, xp):
+        # Products of row and column indices congruent modulo n give the
+        # same entry even when the unreduced exponent is large.
+        n = 257
+        m = dft(n, xp=xp)
+        xp_assert_close(m[-1:, -1:], m[1:2, 1:2], rtol=1e-14, atol=0)
 
     def test_empty(self, xp):
         dtype = xpx.default_dtype(xp, "complex floating")

@@ -1007,9 +1007,13 @@ def dft(n, scale=None, *, xp=None, device=None):
     if n == 0:
         return xp.empty((0, 0), dtype=dtype, device=device)
 
-    k = xp_arange(0, n, device=device, dtype=dtype, xp=xp)
-    omegas = xp.exp(-2j * xp.pi * k / n)
-    m = omegas[:, xp.newaxis] ** k
+    # There are only n distinct roots of unity. Reduce the exponents
+    # modulo n in integer arithmetic to avoid powers of rounded roots.
+    k = xp.arange(n, device=device)
+    omegas = xp.exp(-2j * xp.pi * xp.astype(k, dtype) / n)
+    indices = (k[:, xp.newaxis] * k) % n
+    m = xp.take(omegas, xp.reshape(indices, (-1,)), axis=0)
+    m = xp.reshape(m, (n, n))
     if scale == 'sqrtn':
         m /= math.sqrt(n)
     elif scale == 'n':

@@ -12,6 +12,17 @@ with safe_import():
     import scipy.linalg as sl
 
 
+class Dft(Benchmark):
+    param_names = ['n']
+    params = [64, 512, 1024]
+
+    def time_dft(self, n):
+        sl.dft(n)
+
+    def peakmem_dft(self, n):
+        sl.dft(n)
+
+
 def random(size):
     return rand(*size)
 
