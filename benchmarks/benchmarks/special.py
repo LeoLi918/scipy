@@ -9,6 +9,19 @@ with safe_import():
     from scipy.special import comb
 with safe_import():
     from scipy.special import loggamma
+with safe_import():
+    from scipy.special import stirling2
+
+
+class Stirling2(Benchmark):
+    param_names = ['k']
+    params = [3, 100, 499]
+
+    def time_exact(self, k):
+        stirling2(500, k, exact=True)
+
+    def peakmem_exact(self, k):
+        stirling2(500, k, exact=True)
 
 
 class Airy(Benchmark):

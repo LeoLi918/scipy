@@ -3698,6 +3698,9 @@ def stirling2(N, K, *, exact=False):
         set([(n.take(0), k.take(0))
              for n, k in np.nditer([N, K], ['refs_ok'])])
     )
+    # The recurrence for column j uses only columns j and j-1. Boundary
+    # cases are handled directly and need not increase the workspace.
+    max_k = max((k for n, k in nk_pairs if 1 < k < n), default=2)
     heapify(nk_pairs)
     # base mapping for small values
     snsk_vals = defaultdict(int)
@@ -3715,9 +3718,10 @@ def stirling2(N, K, *, exact=False):
         elif n != n_old:
             num_iters = n - n_old
             while num_iters > 0:
-                n_row.append(1)
-                # traverse from back to remove second row
-                for j in range(len(n_row)-2, 1, -1):
+                if len(n_row) <= max_k:
+                    n_row.append(0)
+                # Work backwards so the previous row is still available.
+                for j in range(len(n_row)-1, 1, -1):
                     n_row[j] = n_row[j]*j + n_row[j-1]
                 num_iters -= 1
             snsk_vals[(n, k)] = n_row[k]

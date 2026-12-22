@@ -5849,6 +5849,14 @@ class TestStirling2:
         [0, 1, 511, 9330, 34105, 42525, 22827, 5880, 750, 45, 1],
     ]
 
+    def test_exact_small_k(self):
+        # Include repeated rows and a diagonal value beyond the needed columns.
+        n = np.array([80, 120, 80, 150, 120])
+        k = np.array([3, 2, 2, 150, 3])
+        ref = [(3**80 - 3*2**80 + 3)//6, 2**119 - 1, 2**79 - 1, 1,
+               (3**120 - 3*2**120 + 3)//6]
+        assert_equal(stirling2(n, k, exact=True), ref)
+
     @pytest.mark.parametrize("is_exact, comp, kwargs", [
         (True, assert_equal, {}),
         (False, assert_allclose, {'rtol': 1e-12})
