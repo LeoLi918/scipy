@@ -6,7 +6,7 @@ with safe_import():
     from scipy.special import ai_zeros, bi_zeros, erf, expn
 with safe_import():
     # wasn't always in scipy.special, so import separately
-    from scipy.special import comb
+    from scipy.special import comb, perm
 with safe_import():
     from scipy.special import loggamma
 
@@ -17,6 +17,14 @@ class Airy(Benchmark):
 
     def time_bi_zeros(self):
         bi_zeros(100000)
+
+
+class Perm(Benchmark):
+    param_names = ['k']
+    params = [3, 100, 1000]
+
+    def time_exact(self, k):
+        perm(1000, k, exact=True)
 
 
 class Erf(Benchmark):

@@ -3082,10 +3082,7 @@ def perm(N, k, exact=False):
         if (k > N) or (N < 0) or (k < 0):
             return 0
 
-        val = 1
-        for i in range(floor_N - floor_k + 1, floor_N + 1):
-            val *= i
-        return val
+        return math.perm(floor_N, floor_k)
     else:
         k, N = asarray(k), asarray(N)
         cond = (k <= N) & (N >= 0) & (k >= 0)

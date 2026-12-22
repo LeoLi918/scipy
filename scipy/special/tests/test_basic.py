@@ -2015,6 +2015,12 @@ class TestCombinatorics:
         assert_allclose(special.perm(10, 3), 720., atol=1.5e-7, rtol=0)
         assert_equal(special.perm(10, 3, exact=True), 720)
 
+    @pytest.mark.parametrize("n, k", [(0, 0), (25, 0), (50, 50), (200, 80)])
+    def test_perm_exact(self, n, k):
+        expected = special.comb(n, k, exact=True) * special.factorial(k, exact=True)
+        assert special.perm(n, k, exact=True) == expected
+        assert special.perm(np.array([float(n)]), np.int64(k), exact=True) == expected
+
     def test_perm_zeros(self):
         assert_equal(special.perm(2, 3, exact=True), 0)
         assert_equal(special.perm(-1, 3, exact=True), 0)
