@@ -158,6 +158,13 @@ class TestChirp:
         w = chirp(t=xp.zeros(1), f0=1.0, f1=2.0, t1=1.0, method='logarithmic')
         xp_assert_close(w, xp.ones_like(w))
 
+    @pytest.mark.parametrize("f1", [0.5, 2.0])
+    def test_logarithmic_small_time(self, xp, f1):
+        # At this scale the phase is 2*pi*f0*t to within roundoff.
+        t = xp.asarray([1e-18, -1e-18], dtype=xp.float64)
+        phase = waveforms._chirp_phase(t, f0=1., t1=1., f1=f1, method='log')
+        xp_assert_close(phase, 2 * xp.pi * t, rtol=1e-14, atol=0)
+
     def test_logarithmic_freq_01(self, xp):
         method = 'logarithmic'
         f0 = 1.0

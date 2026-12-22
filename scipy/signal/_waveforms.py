@@ -457,8 +457,11 @@ def _chirp_phase(t, f0, t1, f1, method='linear', vertex_zero=True, *, xp=None):
         if f0 == f1:
             phase = 2 * xp.pi * f0 * t
         else:
-            beta = t1 / math.log(f1 / f0)
-            phase = 2 * xp.pi * beta * f0 * (pow(f1 / f0, t / t1) - 1.0)
+            # Avoid subtracting nearly equal numbers early in the sweep or
+            # when the endpoints are close in frequency.
+            log_ratio = math.log(f1 / f0)
+            beta = t1 / log_ratio
+            phase = 2 * xp.pi * beta * f0 * xp.expm1(log_ratio * (t / t1))
 
     elif method in ['hyperbolic', 'hyp']:
         if f0 == 0 or f1 == 0:
