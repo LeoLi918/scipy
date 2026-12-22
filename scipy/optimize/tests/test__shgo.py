@@ -1114,6 +1114,26 @@ class TestShgoFailures:
 
 # Returns
 class TestShgoReturns:
+    def test_flat_sampled_minimum(self):
+        # gh-27308: both ends of a minimizing edge are sampled, but neither
+        # is a strict minimum among its neighbors.
+        calls = []
+
+        def objective(x):
+            a, b, c = x
+            value = (1 - c) * (1 - a) + c * (0.25 + a + b)
+            calls.append(value)
+            return value
+
+        res = shgo(objective, [(0, 1)] * 3)
+        assert res.success
+        assert res.nfev == len(calls)
+        assert res.fun == min(calls) == 0
+        assert_array_equal(res.x[[0, 2]], [1, 0])
+        # A sample is not a result from local minimization.
+        assert_allclose(res.funl, [0.25])
+        assert_allclose(res.xl, [[0, 0, 1]])
+
     def test_1_nfev_simplicial(self):
         bounds = [(0, 2), (0, 2), (0, 2), (0, 2), (0, 2)]
 

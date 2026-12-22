@@ -248,6 +248,11 @@ def shgo(
         culminating from all local search optimizations,
         ``nit`` number of iterations performed by the global routine.
 
+        For problems with only box bounds, a sampled point can have a lower
+        objective value than all the local solutions. In this case ``x`` and
+        ``fun`` describe the sample, while ``xl`` and ``funl`` contain only
+        the results of local minimizations.
+
     Notes
     -----
     Global optimization using simplicial homology global optimization [1]_.
@@ -474,9 +479,15 @@ def shgo(
         shc.res.x = shc.x_lowest
         shc.res.nfev = shc.fn
         shc.res.tnev = shc.n_sampled
-    else:
-        # Test that the optimal solutions do not violate any constraints
-        pass  # TODO
+    elif constraints is None and shc.minimizer_kwargs.get('constraints') is None:
+        # A flat minimum need not contain any *strict* vertex minimizer,
+        # so it may never seed a local search. Keep the best sample if it
+        # improves on the local solutions, without labelling it a local minimum.
+        shc.find_lowest_vertex()
+        if (shc.f_lowest is not None and np.isfinite(shc.f_lowest)
+                and shc.f_lowest < shc.res.fun):
+            shc.res.fun = shc.f_lowest
+            shc.res.x = shc.x_lowest
 
     # Confirm the routine ran successfully
     if not shc.break_routine:
