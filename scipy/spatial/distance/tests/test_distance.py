@@ -2183,6 +2183,15 @@ class TestIsValidDM:
         D = xp.asarray([[diagonal, 1], [1, diagonal]], dtype=xpx.default_dtype(xp))
         assert is_valid_dm(D, tol=0.25) == expected
 
+    @pytest.mark.parametrize("tol, expected", [(0.5, False), (1.0, True)])
+    def test_is_valid_dm_bool_tolerance(self, tol, expected, xp):
+        symmetric = xp.asarray([[False, True], [True, False]])
+        asymmetric = xp.asarray([[False, True], [False, False]])
+        diagonal = xp.asarray([[True, False], [False, False]])
+        assert is_valid_dm(symmetric, tol=tol)
+        assert is_valid_dm(asymmetric, tol=tol) == expected
+        assert is_valid_dm(diagonal, tol=tol) == expected
+
     def test_is_valid_dm_bool(self, xp):
         assert is_valid_dm(xp.asarray([[False, True], [True, False]]))
 

@@ -2363,6 +2363,9 @@ def is_valid_dm(D, tol=0.0, throw=False, name="D", warning=False):
             symmetric = xp.all(D == D.T)
             zero_diagonal = ~xp.any(xp.linalg.diagonal(D))
         else:
+            # Boolean arrays support equality but not subtraction.
+            if xp.isdtype(D.dtype, 'bool'):
+                D = xp_promote(D, force_floating=True, xp=xp)
             symmetric = xp.all(xp.abs(D - D.T) <= tol)
             zero_diagonal = xp.all(xp.abs(xp.linalg.diagonal(D)) <= tol)
         valid = symmetric & zero_diagonal
