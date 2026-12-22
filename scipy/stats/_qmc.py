@@ -341,6 +341,24 @@ def discrepancy(
                          f" {set(methods)!r}")
 
 
+def _pairwise_distances(sample: np.ndarray, metric: str):
+    # Restrict blocking to the default metric. Other metrics can depend on
+    # the whole sample (e.g. standardized Euclidean) or on the order of calls.
+    block_size = 512
+    if metric != "euclidean" or len(sample) <= block_size:
+        # pyrefly: ignore[no-matching-overload]
+        yield distance.pdist(sample, metric=metric)
+        return
+
+    # Each pair occurs either within one block or between two distinct blocks.
+    for i in range(0, len(sample), block_size):
+        block = sample[i:i + block_size]
+        if len(block) > 1:
+            yield distance.pdist(block)
+        for j in range(0, i, block_size):
+            yield distance.cdist(block, sample[j:j + block_size])
+
+
 @xp_capabilities(np_only=True)
 def geometric_discrepancy(
         sample: "npt.ArrayLike",
@@ -448,15 +466,29 @@ def geometric_discrepancy(
     if sample.shape[0] < 2:
         raise ValueError("Sample must contain at least two points")
 
+    if method == "mindist":
+        min_dist = None
+        duplicates = False
+        for distances in _pairwise_distances(sample, metric):
+            if np.any(distances == 0):
+                duplicates = True
+                distances = distances[distances != 0]
+            if distances.size:
+                d = distances.min()
+                min_dist = d if min_dist is None else np.minimum(min_dist, d)
+        if duplicates:
+            warnings.warn("Sample contains duplicate points.", stacklevel=2)
+        if min_dist is None:
+            raise ValueError("All pairwise distances are zero.")
+        return min_dist
+
     # pyrefly: ignore[no-matching-overload]
     distances = distance.pdist(sample, metric=metric)
 
     if np.any(distances == 0.0):
         warnings.warn("Sample contains duplicate points.", stacklevel=2)
 
-    if method == "mindist":
-        return np.min(distances[distances.nonzero()])
-    elif method == "mst":
+    if method == "mst":
         fully_connected_graph = distance.squareform(distances)
         mst = minimum_spanning_tree(fully_connected_graph)
         distances = mst[mst.nonzero()]

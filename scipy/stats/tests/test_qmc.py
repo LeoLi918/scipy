@@ -229,6 +229,26 @@ class TestUtils:
         with pytest.raises(ValueError, match="Sample must contain at least two points"):
             qmc.geometric_discrepancy(sample)
 
+    @pytest.mark.parametrize("metric", ["euclidean", "seuclidean"])
+    def test_geometric_discrepancy_large(self, metric):
+        # Include a singleton last block, with the closest pair spanning blocks.
+        rng = np.random.default_rng(329423)
+        sample = rng.random((1025, 3))
+        sample[-1] = sample[3] + 1e-10
+        expected = distance.pdist(sample, metric=metric).min()
+        assert_allclose(qmc.geometric_discrepancy(sample, metric=metric), expected)
+
+    def test_geometric_discrepancy_duplicates(self):
+        sample = np.zeros((513, 1))
+        sample[-1] = 0.5
+        with pytest.warns(UserWarning, match="duplicate points") as record:
+            assert_equal(qmc.geometric_discrepancy(sample), 0.5)
+        assert len(record) == 1
+
+        with pytest.warns(UserWarning, match="duplicate points"):
+            with pytest.raises(ValueError, match="All pairwise distances"):
+                qmc.geometric_discrepancy(sample[:-1])
+
     def test_geometric_discrepancy(self):
         sample = np.array([[0, 0], [1, 1]])
         assert_allclose(qmc.geometric_discrepancy(sample), np.sqrt(2))
