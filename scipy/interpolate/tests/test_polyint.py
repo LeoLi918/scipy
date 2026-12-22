@@ -366,6 +366,15 @@ class TestBarycentric:
         for i in range(D.shape[0]):
             xp_assert_close(self.true_poly.deriv(i)(self.test_xs), D[i])
 
+    def test_complex_evaluation_points(self):
+        # Real polynomial coefficients do not imply real values at complex x.
+        p = BarycentricInterpolator(self.xs, self.ys, rng=1)
+        x = np.array([0.25j, 0.5 - 0.25j])
+        values = p.derivatives(x, der=6)
+        for i, value in enumerate(values):
+            xp_assert_close(value, self.true_poly.deriv(i)(x), atol=1e-13)
+            xp_assert_close(value, p.derivative(x, der=i), atol=1e-13)
+
     def test_low_derivatives(self):
         P = BarycentricInterpolator(self.xs, self.ys)
         D = P.derivatives(self.test_xs, len(self.xs)+2)

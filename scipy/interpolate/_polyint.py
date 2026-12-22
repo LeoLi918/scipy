@@ -934,20 +934,21 @@ class BarycentricInterpolator(_Interpolator1DWithDerivatives):
         # E.g. to evaluate the 5th derivative alone, call
         # _evaluate_derivatives(x, der=6, all_lower=False).
 
+        dtype = np.result_type(self.dtype, x.dtype)
         if (not all_lower) and (x.size == 0 or self.r == 0):
-            return np.zeros((0, self.r), dtype=self.dtype)
+            return np.zeros((0, self.r), dtype=dtype)
 
         if (not all_lower) and der == 1:
             return self._evaluate(x)
 
         if (not all_lower) and (der > self.n):
-            return np.zeros((len(x), self.r), dtype=self.dtype)
+            return np.zeros((len(x), self.r), dtype=dtype)
 
         if der is None:
             der = self.n
 
         if all_lower and (x.size == 0 or self.r == 0):
-            return np.zeros((der, len(x), self.r), dtype=self.dtype)
+            return np.zeros((der, len(x), self.r), dtype=dtype)
 
         if self._diff_cij is None:
             # c[i,j] = xi[i] - xi[j]
@@ -983,7 +984,7 @@ class BarycentricInterpolator(_Interpolator1DWithDerivatives):
         if all_lower:
             # assemble matrix of derivatives from order 0 to order der-1,
             # in the format required by _Interpolator1DWithDerivatives.
-            cn = np.zeros((der, len(x), self.r), dtype=self.dtype)
+            cn = np.zeros((der, len(x), self.r), dtype=dtype)
             for d in range(der):
                 cn[d, :, :] = self._evaluate_derivatives(x, d+1, all_lower=False)
             return cn
