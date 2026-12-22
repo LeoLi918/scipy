@@ -14,6 +14,21 @@ except ImportError:
     pass
 
 
+class WassersteinDistanceND(Benchmark):
+    param_names = ['n']
+    params = [16, 64, 256]
+
+    def setup(self, n):
+        rng = np.random.default_rng(1276)
+        self.u, self.v = rng.random((2, n, 3))
+
+    def time_unweighted(self, n):
+        stats.wasserstein_distance_nd(self.u, self.v)
+
+    def peakmem_unweighted(self, n):
+        stats.wasserstein_distance_nd(self.u, self.v)
+
+
 class Anderson_KSamp(Benchmark):
     def setup(self, *args):
         self.rand = [np.random.normal(loc=i, size=1000) for i in range(3)]

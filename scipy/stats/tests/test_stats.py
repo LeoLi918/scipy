@@ -12,7 +12,7 @@ import pickle
 import warnings
 from collections import namedtuple
 from functools import partial
-from itertools import product
+from itertools import permutations, product
 from scipy._lib._hypothesis_helpers import HAS_HYPOTHESIS, hypothesis, npst
 import contextlib
 
@@ -8332,6 +8332,21 @@ class TestCdfDistanceValidation:
 class TestWassersteinDistanceND:
     """ Tests for wasserstein_distance_nd() output values.
     """
+
+    @pytest.mark.parametrize('scale', [1., 1e-12])
+    def test_uniform_assignment(self, scale):
+        # Exhaust all pairings, including ties from repeated points.
+        u = np.array([[0., 1.], [1., 1.], [0., 1.], [4., 2.]]) * scale
+        v = np.array([[3., 2.], [0., 0.], [1., 1.], [1., 2.]]) * scale
+        ref = min(np.linalg.norm(u - v[list(p)], axis=1).mean()
+                  for p in permutations(range(len(u))))
+        res = stats.wasserstein_distance_nd(u, v)
+        assert_allclose(res, ref, rtol=1e-14, atol=0)
+
+    def test_equal_size_unequal_mass(self):
+        u = [[0., 0.], [4., 0.]]
+        res = stats.wasserstein_distance_nd(u, u, u_weights=[1, 3])
+        assert_allclose(res, 1.)
 
     def test_published_values(self):
         # Compare against published values and manually computed results.

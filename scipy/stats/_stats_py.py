@@ -40,7 +40,7 @@ from numpy import array, asarray, ma
 from scipy import sparse
 from scipy.spatial.distance import cdist
 
-from scipy.optimize import milp, LinearConstraint
+from scipy.optimize import milp, LinearConstraint, linear_sum_assignment
 from scipy.optimize.elementwise import find_root
 from scipy._lib._util import (
     _get_nan, _rename_parameter, _contains_nan, get_pickle_state, set_pickle_state,
@@ -9899,14 +9899,20 @@ def wasserstein_distance_nd(u_values, v_values, u_weights=None, v_weights=None):
     elif np.any(np.isinf(u_values)) and np.any(np.isinf(v_values)):
         return np.nan
 
+    D = cdist(u_values, v_values)
+    if m == n and u_weights is None and v_weights is None:
+        # For equally sized unweighted samples, multiplying a transport plan
+        # by m gives a doubly stochastic matrix. By the Birkhoff-von Neumann
+        # theorem, a permutation therefore attains the minimum cost.
+        i, j = linear_sum_assignment(D)
+        return D[i, j].mean()
+
     # create constraints
     A_upper_part = sparse.block_diag((sparse.coo_array(np.ones((1, n))), ) * m)
     A_lower_part = sparse.hstack((sparse.eye_array(n), ) * m)
     # sparse constraint matrix of size (m + n)*(m * n)
     A = sparse.vstack((A_upper_part, A_lower_part))
 
-    # get cost matrix
-    D = cdist(u_values, v_values)
     cost = D.ravel()
 
     # create the minimization target
