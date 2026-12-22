@@ -207,6 +207,17 @@ class Construction(Benchmark):
             T[i, j] = v
 
 
+class OffsetEye(Benchmark):
+    param_names = ["k"]
+    params = [0, 999_900]
+
+    def time_coo(self, k):
+        sparse.eye_array(1_000_000, k=k, format="coo")
+
+    def peakmem_coo(self, k):
+        sparse.eye_array(1_000_000, k=k, format="coo")
+
+
 class BlockDiagDenseConstruction(Benchmark):
     param_names = ['sparse_type', 'num_matrices']
     params = [

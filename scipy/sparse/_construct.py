@@ -704,12 +704,19 @@ def _eye(m, n, k, dtype, format, as_sparray=True):
             cls = {'csr': csr_sparse, 'csc': csc_sparse}[format]
             return cls((data, indices, indptr), (n, n))
 
-        elif format == 'coo':
-            idx_dtype = get_index_dtype(maxval=n)
-            row = np.arange(n, dtype=idx_dtype)
-            col = np.arange(n, dtype=idx_dtype)
-            data = np.ones(n, dtype=dtype)
-            return coo_sparse((data, (row, col)), (n, n))
+    if format == 'coo' and isinstance(k, numbers.Integral):
+        # Construct just the occupied diagonal. A DIA intermediate would
+        # also store the padding before a positive offset.
+        k = int(k)
+        if k < -m or k > n:
+            raise ValueError(f"Offset {k} (index 0) out of bounds")
+        i, j = max(-k, 0), max(k, 0)
+        length = min(m - i, n - j)
+        idx_dtype = get_index_dtype(maxval=max(m, n))
+        row = np.arange(i, i + length, dtype=idx_dtype)
+        col = np.arange(j, j + length, dtype=idx_dtype)
+        data = np.ones(length, dtype=dtype)
+        return coo_sparse((data, (row, col)), (m, n))
 
     data = np.ones((1, max(0, min(m + k, n))), dtype=dtype)
     return diags_sparse(data, offsets=[k], shape=(m, n), dtype=dtype).asformat(format)

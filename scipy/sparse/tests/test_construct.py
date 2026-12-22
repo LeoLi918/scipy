@@ -339,6 +339,22 @@ class TestConstructUtils:
                                 np.eye(m, n, k=k)
                             )
 
+    @pytest.mark.parametrize("k", [-4, -2, 0, 3, 7])
+    @pytest.mark.parametrize("eye", [construct.eye, construct.eye_array])
+    @pytest.mark.filterwarnings("ignore:.* is being repl:DeprecationWarning")
+    def test_eye_coo_offset(self, eye, k):
+        a = eye(4, 7, k=np.int64(k), dtype=np.int16, format='coo')
+        expected = np.eye(4, 7, k=k, dtype=np.int16)
+        assert a.format == 'coo'
+        assert a.dtype == expected.dtype
+        assert_array_equal(a.toarray(), expected)
+        assert a.nnz == np.count_nonzero(expected)
+
+    @pytest.mark.parametrize("k", [-5, 8])
+    def test_eye_coo_offset_out_of_bounds(self, k):
+        with pytest.raises(ValueError, match="Offset.*out of bounds"):
+            construct.eye_array(4, 7, k=k, format='coo')
+
     def test_eye_one(self):
         with pytest.deprecated_call(match=".* is being repl"):
             self.check_eye_one(construct.eye)
